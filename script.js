@@ -614,8 +614,16 @@
           isInsideAnyZone = true;
           if (this.player.filter > 0) {
             this.player.filter = Math.max(0, this.player.filter - 18 * dt);
-          } else if (this.player.takeDamage(14)) {
-            this.spawnParticles(this.player.x, this.player.y, "#39ff14", 8);
+          }
+          // Environmental damage when filter protection is insufficient (<= 25%) or depleted (0%)
+          if (this.player.filter <= 0) {
+            if (this.player.takeDamage(14)) {
+              this.spawnParticles(this.player.x, this.player.y, "#39ff14", 8);
+            }
+          } else if (this.player.filter <= 25) {
+            if (this.player.takeDamage(6)) {
+              this.spawnParticles(this.player.x, this.player.y, "#f59e0b", 6);
+            }
           }
         }
       }
@@ -869,10 +877,18 @@
 
       if (this.state === "playing" && this.player.inToxicZone) {
         ctx.save();
-        ctx.fillStyle = "rgba(57, 255, 20, 0.9)";
         ctx.font = "bold 12px Segoe UI, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("⚠ CONTAMINATED ZONE", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 18);
+        if (this.player.filter <= 0) {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.95)";
+          ctx.fillText("⚠ FILTER DEPLETED — TAKING TOXIC DAMAGE", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 18);
+        } else if (this.player.filter <= 25) {
+          ctx.fillStyle = "rgba(245, 158, 11, 0.95)";
+          ctx.fillText("⚠ FILTER LOW — PARTIAL TOXIC EXPOSURE", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 18);
+        } else {
+          ctx.fillStyle = "rgba(57, 255, 20, 0.9)";
+          ctx.fillText("⚠ CONTAMINATED ZONE (FILTER ACTIVE)", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 18);
+        }
         ctx.restore();
       }
 
