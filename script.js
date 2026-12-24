@@ -9,11 +9,22 @@
   const waveEl = document.getElementById("waveValue");
   const highScoreEl = document.getElementById("highScoreValue");
   const healthBarEl = document.getElementById("healthBar");
-  const startOverlay = document.getElementById("startOverlay");
+  const mainMenuOverlay = document.getElementById("mainMenuOverlay");
+  const instructionsOverlay = document.getElementById("instructionsOverlay");
+  const settingsOverlay = document.getElementById("settingsOverlay");
+  const creditsOverlay = document.getElementById("creditsOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const finalScoreEl = document.getElementById("finalScore");
   const finalWaveEl = document.getElementById("finalWave");
-  const startBtn = document.getElementById("startBtn");
+  const playBtn = document.getElementById("playBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const settingsBtn = document.getElementById("settingsBtn");
+  const creditsBtn = document.getElementById("creditsBtn");
+  const instructionsBackBtn = document.getElementById("instructionsBackBtn");
+  const settingsBackBtn = document.getElementById("settingsBackBtn");
+  const creditsBackBtn = document.getElementById("creditsBackBtn");
+  const difficultySelect = document.getElementById("difficultySelect");
+  const gridToggle = document.getElementById("gridToggle");
   const restartBtn = document.getElementById("restartBtn");
 
   const LOGICAL_WIDTH = 800;
@@ -249,6 +260,8 @@
       this.state = "menu"; // menu | playing | paused | gameover
       this.keys = new Set();
       this.highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0);
+      this.difficulty = "normal";
+      this.showGrid = true;
       highScoreEl.textContent = this.highScore;
 
       this.lastTime = 0;
@@ -286,14 +299,39 @@
         this.keys.delete(e.code);
       });
 
-      startBtn.addEventListener("click", () => this.start());
+      playBtn.addEventListener("click", () => this.start());
       restartBtn.addEventListener("click", () => this.start());
+
+      const showMenuPanel = (panel) => {
+        mainMenuOverlay.classList.add("hidden");
+        instructionsOverlay.classList.add("hidden");
+        settingsOverlay.classList.add("hidden");
+        creditsOverlay.classList.add("hidden");
+        panel.classList.remove("hidden");
+      };
+
+      instructionsBtn.addEventListener("click", () => showMenuPanel(instructionsOverlay));
+      settingsBtn.addEventListener("click", () => showMenuPanel(settingsOverlay));
+      creditsBtn.addEventListener("click", () => showMenuPanel(creditsOverlay));
+      instructionsBackBtn.addEventListener("click", () => showMenuPanel(mainMenuOverlay));
+      settingsBackBtn.addEventListener("click", () => showMenuPanel(mainMenuOverlay));
+      creditsBackBtn.addEventListener("click", () => showMenuPanel(mainMenuOverlay));
+
+      difficultySelect.addEventListener("change", (e) => {
+        this.difficulty = e.target.value;
+      });
+      gridToggle.addEventListener("change", (e) => {
+        this.showGrid = e.target.checked;
+      });
     }
 
     start() {
       this.reset();
       this.state = "playing";
-      startOverlay.classList.add("hidden");
+      mainMenuOverlay.classList.add("hidden");
+      instructionsOverlay.classList.add("hidden");
+      settingsOverlay.classList.add("hidden");
+      creditsOverlay.classList.add("hidden");
       gameOverOverlay.classList.add("hidden");
     }
 
@@ -320,7 +358,8 @@
         x = -20;
         y = randRange(0, LOGICAL_HEIGHT);
       }
-      const speed = 70 + this.wave * 10 + randRange(0, 20);
+      const diffMult = this.difficulty === "hard" ? 1.3 : this.difficulty === "easy" ? 0.78 : 1;
+      const speed = (70 + this.wave * 10 + randRange(0, 20)) * diffMult;
       this.mutants.push(new Mutant(x, y, speed));
     }
 
@@ -443,7 +482,7 @@
 
     draw() {
       ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-      this.drawGrid();
+      if (this.showGrid) this.drawGrid();
 
       for (const pool of this.pools) pool.draw(ctx);
       for (const core of this.cores) core.draw(ctx);

@@ -38,17 +38,71 @@
         </div>
       </div>
 
-      <!-- Start Screen Overlay -->
-      <div class="overlay" id="startOverlay">
-        <div class="overlay-card">
+      <!-- Main Menu Overlay -->
+      <div class="overlay" id="mainMenuOverlay">
+        <div class="overlay-card menu-card">
+          <div class="hazard-emblem" aria-hidden="true">☢</div>
           <div class="badge">BIOHAZARD LEVEL 4</div>
-          <h2>ENTER THE TOXIC ZONE</h2>
+          <h2 class="menu-title">TOXIC ZONE</h2>
+          <p class="menu-tagline">Contamination is spreading. Survive the fallout.</p>
+          <nav class="menu-buttons" aria-label="Main Menu">
+            <button class="btn-primary menu-btn" id="playBtn">PLAY</button>
+            <button class="btn-secondary menu-btn" id="instructionsBtn">INSTRUCTIONS</button>
+            <button class="btn-secondary menu-btn" id="settingsBtn">SETTINGS</button>
+            <button class="btn-secondary menu-btn" id="creditsBtn">CREDITS</button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Instructions Overlay -->
+      <div class="overlay hidden" id="instructionsOverlay">
+        <div class="overlay-card">
+          <div class="badge">FIELD MANUAL</div>
+          <h2>INSTRUCTIONS</h2>
+          <ul class="instructions-list">
+            <li><strong>Move:</strong> <code>WASD</code> or <code>Arrow Keys</code></li>
+            <li><strong>Pause:</strong> Press <code>P</code> anytime</li>
+            <li><strong>Bio-Cores:</strong> Collect amber orbs for +10 score &amp; +8 health</li>
+            <li><strong>Hazards:</strong> Avoid glowing green Toxic Pools &amp; red Mutants</li>
+          </ul>
+          <button class="btn-secondary" id="instructionsBackBtn">BACK TO MENU</button>
+        </div>
+      </div>
+
+      <!-- Settings Overlay -->
+      <div class="overlay hidden" id="settingsOverlay">
+        <div class="overlay-card">
+          <div class="badge">SYSTEM CONFIG</div>
+          <h2>SETTINGS</h2>
+          <div class="settings-group">
+            <label class="setting-row" for="difficultySelect">
+              <span>Difficulty</span>
+              <select id="difficultySelect">
+                <option value="easy">Easy</option>
+                <option value="normal" selected>Normal</option>
+                <option value="hard">Hard</option>
+              </select>
+            </label>
+            <label class="setting-row" for="gridToggle">
+              <span>Sector Grid</span>
+              <input type="checkbox" id="gridToggle" checked />
+            </label>
+          </div>
+          <button class="btn-secondary" id="settingsBackBtn">BACK TO MENU</button>
+        </div>
+      </div>
+
+      <!-- Credits Overlay -->
+      <div class="overlay hidden" id="creditsOverlay">
+        <div class="overlay-card">
+          <div class="badge">SURVIVOR LOGS</div>
+          <h2>CREDITS</h2>
           <p class="instructions">
-            Move with <strong>WASD</strong> or <strong>Arrow Keys</strong>.<br />
-            Collect glowing <strong>Bio-Cores</strong> to score &amp; heal.<br />
-            Avoid <strong>Toxic Pools</strong> and <strong>Mutants</strong>.
+            <strong>Toxic Zone</strong> — 2D Radioactive Survival<br />
+            Built with HTML5 Canvas, CSS3 &amp; Vanilla JavaScript.<br />
+            Designed for fast-paced browser survival.
           </p>
-          <button class="btn-primary" id="startBtn">START MISSION</button>
+          <button class="btn-secondary" id="creditsBackBtn">BACK TO MENU</button>
         </div>
       </div>
 
