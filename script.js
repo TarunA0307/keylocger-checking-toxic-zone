@@ -39,8 +39,15 @@
     constructor(x, y) {
       this.x = x;
       this.y = y;
+      this.vx = 0;
+      this.vy = 0;
       this.radius = 14;
-      this.speed = 230;
+      this.maxSpeed = 240;
+      this.accel = 1600;
+      this.friction = 10;
+      this.angle = -Math.PI / 2;
+      this.walkPhase = 0;
+      this.idlePhase = 0;
       this.maxHealth = 100;
       this.health = this.maxHealth;
       this.invulnTimer = 0;
@@ -58,10 +65,38 @@
         const len = Math.hypot(dx, dy);
         dx /= len;
         dy /= len;
+
+        this.vx += dx * this.accel * dt;
+        this.vy += dy * this.accel * dt;
+
+        // Smoothly rotate toward movement direction
+        const targetAngle = Math.atan2(dy, dx);
+        let diff = targetAngle - this.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.angle += diff * Math.min(1, dt * 14);
+      } else {
+        // Smooth deceleration
+        const damp = Math.exp(-this.friction * dt);
+        this.vx *= damp;
+        this.vy *= damp;
       }
 
-      this.x = clamp(this.x + dx * this.speed * dt, this.radius, LOGICAL_WIDTH - this.radius);
-      this.y = clamp(this.y + dy * this.speed * dt, this.radius, LOGICAL_HEIGHT - this.radius);
+      const speed = Math.hypot(this.vx, this.vy);
+      if (speed > this.maxSpeed) {
+        this.vx = (this.vx / speed) * this.maxSpeed;
+        this.vy = (this.vy / speed) * this.maxSpeed;
+      }
+
+      this.x = clamp(this.x + this.vx * dt, this.radius, LOGICAL_WIDTH - this.radius);
+      this.y = clamp(this.y + this.vy * dt, this.radius, LOGICAL_HEIGHT - this.radius);
+
+      // Walk & idle animation timers
+      if (speed > 15) {
+        this.walkPhase += dt * (speed / 22);
+      } else {
+        this.idlePhase += dt * 3;
+      }
 
       if (this.invulnTimer > 0) {
         this.invulnTimer = Math.max(0, this.invulnTimer - dt);
@@ -80,30 +115,59 @@
     }
 
     draw(ctx) {
+      const speed = Math.hypot(this.vx, this.vy);
+      const isMoving = speed > 15;
+      const swing = isMoving ? Math.sin(this.walkPhase) * 4.5 : 0;
+      const bob = isMoving ? Math.abs(Math.cos(this.walkPhase)) * 1.5 : Math.sin(this.idlePhase) * 0.8;
+
       ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+
       if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0) {
         ctx.globalAlpha = 0.45;
       }
 
       // Outer hazmat glow
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius + 4, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(57, 255, 20, 0.18)";
+      ctx.arc(0, 0, this.radius + 5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(57, 255, 20, 0.14)";
       ctx.fill();
 
-      // Player body
+      // Animated feet
+      ctx.fillStyle = "#1f2937";
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.arc(swing, -8, 4.5, 0, Math.PI * 2);
+      ctx.arc(-swing, 8, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Oxygen/hazmat backpack
+      ctx.fillStyle = "#2d4a34";
+      ctx.strokeStyle = "#39ff14";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(-13, -7, 7, 14);
+      ctx.strokeRect(-13, -7, 7, 14);
+
+      // Animated arms
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.arc(4 - swing * 0.6, -11, 4, 0, Math.PI * 2);
+      ctx.arc(4 + swing * 0.6, 11, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Survivor helmet / body
+      ctx.beginPath();
+      ctx.arc(0, 0, 10 + bob * 0.3, 0, Math.PI * 2);
       ctx.fillStyle = "#e6f4ea";
       ctx.fill();
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.strokeStyle = "#39ff14";
       ctx.stroke();
 
-      // Visor
+      // Glowing visor facing forward (+X)
       ctx.beginPath();
-      ctx.arc(this.x, this.y - 2, 6, 0, Math.PI * 2);
-      ctx.fillStyle = "#102818";
+      ctx.arc(5, 0, 4.5, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.fillStyle = "#39ff14";
       ctx.fill();
 
       ctx.restore();
