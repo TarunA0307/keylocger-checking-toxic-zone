@@ -265,9 +265,31 @@
       highScoreEl.textContent = this.highScore;
 
       this.lastTime = 0;
+      this.ruins = this.createRuins();
+      this.atmoMotes = Array.from({ length: 32 }, () => ({
+        x: randRange(0, LOGICAL_WIDTH),
+        y: randRange(0, LOGICAL_HEIGHT),
+        r: randRange(1, 2.4),
+        vx: randRange(-12, 12),
+        vy: randRange(-18, -4),
+        alpha: randRange(0.15, 0.45),
+      }));
       this.reset();
       this.bindEvents();
       requestAnimationFrame((t) => this.loop(t));
+    }
+
+    createRuins() {
+      return [
+        { x: 45, y: 55, w: 90, h: 18, type: "wall" },
+        { x: 640, y: 65, w: 110, h: 16, type: "wall" },
+        { x: 70, y: 390, w: 105, h: 20, type: "wall" },
+        { x: 615, y: 405, w: 120, h: 18, type: "wall" },
+        { x: 180, y: 140, w: 46, h: 46, type: "crate" },
+        { x: 560, y: 290, w: 50, h: 50, type: "crate" },
+        { x: 350, y: 80, w: 100, h: 10, type: "pipe" },
+        { x: 330, y: 420, w: 140, h: 10, type: "pipe" },
+      ];
     }
 
     reset() {
@@ -364,6 +386,15 @@
     }
 
     update(dt) {
+      // Animate atmospheric fallout motes even in menu
+      for (const m of this.atmoMotes) {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if (m.y < -5) m.y = LOGICAL_HEIGHT + 5;
+        if (m.x < -5) m.x = LOGICAL_WIDTH + 5;
+        if (m.x > LOGICAL_WIDTH + 5) m.x = -5;
+      }
+
       if (this.state !== "playing") return;
 
       this.player.update(dt, this.keys);
@@ -480,8 +511,79 @@
       ctx.restore();
     }
 
+    drawEnvironment() {
+      // Dark contaminated ground gradient
+      const bgGrad = ctx.createRadialGradient(
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2,
+        60,
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2,
+        LOGICAL_WIDTH * 0.7
+      );
+      bgGrad.addColorStop(0, "#0d1710");
+      bgGrad.addColorStop(1, "#040705");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+      // Industrial ruins (walls, rusted crates, broken pipes)
+      ctx.save();
+      for (const r of this.ruins) {
+        if (r.type === "wall") {
+          ctx.fillStyle = "#161d18";
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+          ctx.strokeStyle = "#2b382f";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(r.x, r.y, r.w, r.h);
+        } else if (r.type === "crate") {
+          ctx.fillStyle = "#1c1914";
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+          ctx.strokeStyle = "#4d3824";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(r.x, r.y, r.w, r.h);
+          ctx.beginPath();
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x + r.w, r.y + r.h);
+          ctx.stroke();
+        } else if (r.type === "pipe") {
+          ctx.fillStyle = "#1b241e";
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+          ctx.fillStyle = "rgba(57, 255, 20, 0.14)";
+          ctx.fillRect(r.x + 8, r.y + 3, r.w - 16, 4);
+        }
+      }
+      ctx.restore();
+    }
+
+    drawAtmosphere() {
+      // Drifting radioactive dust / ash motes
+      ctx.save();
+      for (const m of this.atmoMotes) {
+        ctx.fillStyle = `rgba(57, 255, 20, ${m.alpha})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Subtle dark vignette
+      const vig = ctx.createRadialGradient(
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2,
+        LOGICAL_HEIGHT * 0.35,
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2,
+        LOGICAL_WIDTH * 0.65
+      );
+      vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vig.addColorStop(1, "rgba(0, 0, 0, 0.55)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    }
+
     draw() {
       ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      this.drawEnvironment();
       if (this.showGrid) this.drawGrid();
 
       for (const pool of this.pools) pool.draw(ctx);
@@ -489,6 +591,7 @@
       for (const mutant of this.mutants) mutant.draw(ctx);
       this.player.draw(ctx);
       for (const p of this.particles) p.draw(ctx);
+      this.drawAtmosphere();
 
       if (this.state === "paused") {
         ctx.save();
