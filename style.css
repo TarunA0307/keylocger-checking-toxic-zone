@@ -1,0 +1,236 @@
+:root {
+  --bg-dark: #070b08;
+  --panel-bg: rgba(12, 20, 14, 0.88);
+  --toxic-green: #39ff14;
+  --toxic-dim: #1b6b12;
+  --warning-amber: #f59e0b;
+  --danger-red: #ef4444;
+  --text-main: #e6f4ea;
+  --text-muted: #8ca393;
+  --border-glow: rgba(57, 255, 20, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at top, #102015 0%, var(--bg-dark) 70%);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.page-wrapper {
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.game-header {
+  text-align: center;
+}
+
+.game-header h1 {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  letter-spacing: 0.16em;
+  color: var(--toxic-green);
+  text-shadow: 0 0 14px rgba(57, 255, 20, 0.45);
+}
+
+.subtitle {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+/* Responsive Game Container */
+.game-container {
+  position: relative;
+  width: 100%;
+  max-width: 880px;
+  aspect-ratio: 16 / 10;
+  background: #050806;
+  border: 2px solid var(--border-glow);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 35px rgba(57, 255, 20, 0.12), 0 18px 40px rgba(0, 0, 0, 0.65);
+}
+
+#gameCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* HUD */
+.hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 0.65rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: linear-gradient(to bottom, rgba(5, 10, 7, 0.85), transparent);
+  pointer-events: none;
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.hud-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.hud-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.health-item {
+  flex: 1;
+  max-width: 220px;
+}
+
+.health-bar-bg {
+  width: 100%;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.health-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--toxic-dim), var(--toxic-green));
+  transition: width 0.15s ease, background 0.2s ease;
+}
+
+/* Overlays */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 8, 5, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-glow);
+  border-radius: 12px;
+  padding: 1.75rem 2rem;
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(57, 255, 20, 0.15);
+  color: var(--toxic-green);
+  border: 1px solid rgba(57, 255, 20, 0.35);
+  margin-bottom: 0.75rem;
+}
+
+.badge.danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger-red);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.overlay-card h2 {
+  font-size: 1.45rem;
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.06em;
+}
+
+.instructions,
+.final-stats {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin-bottom: 1.35rem;
+}
+
+.instructions strong,
+.final-stats strong {
+  color: var(--text-main);
+}
+
+.btn-primary {
+  background: var(--toxic-green);
+  color: #051006;
+  border: none;
+  border-radius: 8px;
+  padding: 0.75rem 1.6rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 18px rgba(57, 255, 20, 0.55);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.controls-hint {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+  .hud {
+    padding: 0.45rem 0.65rem;
+  }
+
+  .hud-value {
+    font-size: 0.95rem;
+  }
+
+  .overlay-card {
+    padding: 1.25rem;
+  }
+}

@@ -1,0 +1,478 @@
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // UI Elements
+  const scoreEl = document.getElementById("scoreValue");
+  const waveEl = document.getElementById("waveValue");
+  const highScoreEl = document.getElementById("highScoreValue");
+  const healthBarEl = document.getElementById("healthBar");
+  const startOverlay = document.getElementById("startOverlay");
+  const gameOverOverlay = document.getElementById("gameOverOverlay");
+  const finalScoreEl = document.getElementById("finalScore");
+  const finalWaveEl = document.getElementById("finalWave");
+  const startBtn = document.getElementById("startBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  const LOGICAL_WIDTH = 800;
+  const LOGICAL_HEIGHT = 500;
+  const HIGH_SCORE_KEY = "toxic_zone_high_score";
+
+  const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+  const randRange = (min, max) => Math.random() * (max - min) + min;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  class Player {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+      this.radius = 14;
+      this.speed = 230;
+      this.maxHealth = 100;
+      this.health = this.maxHealth;
+      this.invulnTimer = 0;
+    }
+
+    update(dt, keys) {
+      let dx = 0;
+      let dy = 0;
+      if (keys.has("ArrowUp") || keys.has("KeyW")) dy -= 1;
+      if (keys.has("ArrowDown") || keys.has("KeyS")) dy += 1;
+      if (keys.has("ArrowLeft") || keys.has("KeyA")) dx -= 1;
+      if (keys.has("ArrowRight") || keys.has("KeyD")) dx += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        dx /= len;
+        dy /= len;
+      }
+
+      this.x = clamp(this.x + dx * this.speed * dt, this.radius, LOGICAL_WIDTH - this.radius);
+      this.y = clamp(this.y + dy * this.speed * dt, this.radius, LOGICAL_HEIGHT - this.radius);
+
+      if (this.invulnTimer > 0) {
+        this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+      }
+    }
+
+    takeDamage(amount) {
+      if (this.invulnTimer > 0) return false;
+      this.health = Math.max(0, this.health - amount);
+      this.invulnTimer = 0.45;
+      return true;
+    }
+
+    heal(amount) {
+      this.health = Math.min(this.maxHealth, this.health + amount);
+    }
+
+    draw(ctx) {
+      ctx.save();
+      if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+      }
+
+      // Outer hazmat glow
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(57, 255, 20, 0.18)";
+      ctx.fill();
+
+      // Player body
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#e6f4ea";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#39ff14";
+      ctx.stroke();
+
+      // Visor
+      ctx.beginPath();
+      ctx.arc(this.x, this.y - 2, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#102818";
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  class ToxicPool {
+    constructor(x, y, maxRadius) {
+      this.x = x;
+      this.y = y;
+      this.radius = 10;
+      this.maxRadius = maxRadius;
+      this.life = 9 + Math.random() * 4;
+      this.age = 0;
+    }
+
+    update(dt) {
+      this.age += dt;
+      if (this.age < 1.2) {
+        this.radius = (this.age / 1.2) * this.maxRadius;
+      } else if (this.age > this.life - 1.5) {
+        const t = Math.max(0, (this.life - this.age) / 1.5);
+        this.radius = t * this.maxRadius;
+      } else {
+        this.radius = this.maxRadius + Math.sin(this.age * 4) * 3;
+      }
+      return this.age < this.life;
+    }
+
+    draw(ctx) {
+      ctx.save();
+      const gradient = ctx.createRadialGradient(
+        this.x,
+        this.y,
+        this.radius * 0.15,
+        this.x,
+        this.y,
+        Math.max(1, this.radius)
+      );
+      gradient.addColorStop(0, "rgba(57, 255, 20, 0.55)");
+      gradient.addColorStop(0.7, "rgba(34, 197, 94, 0.3)");
+      gradient.addColorStop(1, "rgba(22, 101, 52, 0.05)");
+
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, Math.max(0, this.radius), 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(57, 255, 20, 0.5)";
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  class Mutant {
+    constructor(x, y, speed) {
+      this.x = x;
+      this.y = y;
+      this.radius = 12;
+      this.speed = speed;
+    }
+
+    update(dt, player) {
+      const angle = Math.atan2(player.y - this.y, player.x - this.x);
+      this.x += Math.cos(angle) * this.speed * dt;
+      this.y += Math.sin(angle) * this.speed * dt;
+    }
+
+    draw(ctx) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#ef4444";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fca5a5";
+      ctx.stroke();
+
+      // Mutant eyes
+      ctx.fillStyle = "#1f0808";
+      ctx.beginPath();
+      ctx.arc(this.x - 4, this.y - 2, 2.2, 0, Math.PI * 2);
+      ctx.arc(this.x + 4, this.y - 2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  class BioCore {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+      this.radius = 9;
+      this.pulse = 0;
+    }
+
+    update(dt) {
+      this.pulse += dt * 5;
+    }
+
+    draw(ctx) {
+      const r = this.radius + Math.sin(this.pulse) * 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, r + 5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fef3c7";
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  class Particle {
+    constructor(x, y, color) {
+      this.x = x;
+      this.y = y;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = randRange(40, 140);
+      this.vx = Math.cos(angle) * speed;
+      this.vy = Math.sin(angle) * speed;
+      this.life = randRange(0.25, 0.55);
+      this.maxLife = this.life;
+      this.color = color;
+      this.size = randRange(2, 4.5);
+    }
+
+    update(dt) {
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.life -= dt;
+      return this.life > 0;
+    }
+
+    draw(ctx) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  class Game {
+    constructor() {
+      this.state = "menu"; // menu | playing | paused | gameover
+      this.keys = new Set();
+      this.highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0);
+      highScoreEl.textContent = this.highScore;
+
+      this.lastTime = 0;
+      this.reset();
+      this.bindEvents();
+      requestAnimationFrame((t) => this.loop(t));
+    }
+
+    reset() {
+      this.player = new Player(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
+      this.pools = [];
+      this.mutants = [];
+      this.cores = [];
+      this.particles = [];
+      this.score = 0;
+      this.wave = 1;
+      this.poolTimer = 1.0;
+      this.mutantTimer = 2.0;
+      this.coreTimer = 0.5;
+      this.updateHUD();
+    }
+
+    bindEvents() {
+      window.addEventListener("keydown", (e) => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === "KeyP" && (this.state === "playing" || this.state === "paused")) {
+          this.state = this.state === "playing" ? "paused" : "playing";
+        }
+        this.keys.add(e.code);
+      });
+
+      window.addEventListener("keyup", (e) => {
+        this.keys.delete(e.code);
+      });
+
+      startBtn.addEventListener("click", () => this.start());
+      restartBtn.addEventListener("click", () => this.start());
+    }
+
+    start() {
+      this.reset();
+      this.state = "playing";
+      startOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+    }
+
+    spawnParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        this.particles.push(new Particle(x, y, color));
+      }
+    }
+
+    spawnMutant() {
+      const side = Math.floor(Math.random() * 4);
+      let x = 0;
+      let y = 0;
+      if (side === 0) {
+        x = randRange(0, LOGICAL_WIDTH);
+        y = -20;
+      } else if (side === 1) {
+        x = LOGICAL_WIDTH + 20;
+        y = randRange(0, LOGICAL_HEIGHT);
+      } else if (side === 2) {
+        x = randRange(0, LOGICAL_WIDTH);
+        y = LOGICAL_HEIGHT + 20;
+      } else {
+        x = -20;
+        y = randRange(0, LOGICAL_HEIGHT);
+      }
+      const speed = 70 + this.wave * 10 + randRange(0, 20);
+      this.mutants.push(new Mutant(x, y, speed));
+    }
+
+    update(dt) {
+      if (this.state !== "playing") return;
+
+      this.player.update(dt, this.keys);
+
+      // Spawners
+      this.poolTimer -= dt;
+      if (this.poolTimer <= 0) {
+        const px = randRange(60, LOGICAL_WIDTH - 60);
+        const py = randRange(60, LOGICAL_HEIGHT - 60);
+        this.pools.push(new ToxicPool(px, py, randRange(38, 65)));
+        this.poolTimer = Math.max(1.4, 3.4 - this.wave * 0.2);
+      }
+
+      this.mutantTimer -= dt;
+      if (this.mutantTimer <= 0) {
+        this.spawnMutant();
+        this.mutantTimer = Math.max(0.75, 2.5 - this.wave * 0.15);
+      }
+
+      this.coreTimer -= dt;
+      if (this.coreTimer <= 0 && this.cores.length < 3) {
+        this.cores.push(
+          new BioCore(randRange(40, LOGICAL_WIDTH - 40), randRange(50, LOGICAL_HEIGHT - 40))
+        );
+        this.coreTimer = 2.2;
+      }
+
+      // Update Toxic Pools & check damage
+      this.pools = this.pools.filter((pool) => pool.update(dt));
+      for (const pool of this.pools) {
+        if (dist(this.player, pool) < pool.radius + this.player.radius * 0.5) {
+          if (this.player.takeDamage(14)) {
+            this.spawnParticles(this.player.x, this.player.y, "#39ff14", 8);
+          }
+        }
+      }
+
+      // Update Mutants & check collision
+      for (const mutant of this.mutants) {
+        mutant.update(dt, this.player);
+        if (dist(this.player, mutant) < this.player.radius + mutant.radius) {
+          if (this.player.takeDamage(20)) {
+            this.spawnParticles(this.player.x, this.player.y, "#ef4444", 12);
+          }
+        }
+      }
+
+      // Update BioCores & check collection
+      for (let i = this.cores.length - 1; i >= 0; i--) {
+        const core = this.cores[i];
+        core.update(dt);
+        if (dist(this.player, core) < this.player.radius + core.radius + 4) {
+          this.cores.splice(i, 1);
+          this.score += 10;
+          this.player.heal(8);
+          this.wave = 1 + Math.floor(this.score / 50);
+          this.spawnParticles(core.x, core.y, "#f59e0b", 12);
+        }
+      }
+
+      // Update Particles
+      this.particles = this.particles.filter((p) => p.update(dt));
+
+      this.updateHUD();
+
+      if (this.player.health <= 0) {
+        this.endGame();
+      }
+    }
+
+    updateHUD() {
+      scoreEl.textContent = this.score;
+      waveEl.textContent = this.wave;
+      const pct = (this.player.health / this.player.maxHealth) * 100;
+      healthBarEl.style.width = `${pct}%`;
+      if (pct < 30) {
+        healthBarEl.style.background = "#ef4444";
+      } else if (pct < 60) {
+        healthBarEl.style.background = "#f59e0b";
+      } else {
+        healthBarEl.style.background = "linear-gradient(90deg, #1b6b12, #39ff14)";
+      }
+    }
+
+    endGame() {
+      this.state = "gameover";
+      if (this.score > this.highScore) {
+        this.highScore = this.score;
+        localStorage.setItem(HIGH_SCORE_KEY, String(this.highScore));
+        highScoreEl.textContent = this.highScore;
+      }
+      finalScoreEl.textContent = this.score;
+      finalWaveEl.textContent = this.wave;
+      gameOverOverlay.classList.remove("hidden");
+    }
+
+    drawGrid() {
+      ctx.save();
+      ctx.strokeStyle = "rgba(57, 255, 20, 0.06)";
+      ctx.lineWidth = 1;
+      const step = 40;
+      for (let x = 0; x <= LOGICAL_WIDTH; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, LOGICAL_HEIGHT);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= LOGICAL_HEIGHT; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(LOGICAL_WIDTH, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    draw() {
+      ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      this.drawGrid();
+
+      for (const pool of this.pools) pool.draw(ctx);
+      for (const core of this.cores) core.draw(ctx);
+      for (const mutant of this.mutants) mutant.draw(ctx);
+      this.player.draw(ctx);
+      for (const p of this.particles) p.draw(ctx);
+
+      if (this.state === "paused") {
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        ctx.fillStyle = "#39ff14";
+        ctx.font = "bold 32px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PAUSED", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
+        ctx.restore();
+      }
+    }
+
+    loop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0);
+      this.lastTime = timestamp;
+
+      this.update(dt);
+      this.draw();
+
+      requestAnimationFrame((t) => this.loop(t));
+    }
+  }
+
+  new Game();
+})();

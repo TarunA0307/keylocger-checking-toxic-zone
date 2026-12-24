@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toxic Zone — 2D Survival Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="page-wrapper">
+    <header class="game-header">
+      <h1>TOXIC ZONE</h1>
+      <p class="subtitle">Survive the contamination. Collect Bio-Cores. Avoid the acid pools.</p>
+    </header>
+
+    <section class="game-container" aria-label="Toxic Zone Game">
+      <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+      <!-- HUD Overlay -->
+      <div class="hud" id="hud">
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="scoreValue">0</span>
+        </div>
+        <div class="hud-item health-item">
+          <span class="hud-label">HEALTH</span>
+          <div class="health-bar-bg">
+            <div class="health-bar-fill" id="healthBar"></div>
+          </div>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">WAVE</span>
+          <span class="hud-value" id="waveValue">1</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">BEST</span>
+          <span class="hud-value" id="highScoreValue">0</span>
+        </div>
+      </div>
+
+      <!-- Start Screen Overlay -->
+      <div class="overlay" id="startOverlay">
+        <div class="overlay-card">
+          <div class="badge">BIOHAZARD LEVEL 4</div>
+          <h2>ENTER THE TOXIC ZONE</h2>
+          <p class="instructions">
+            Move with <strong>WASD</strong> or <strong>Arrow Keys</strong>.<br />
+            Collect glowing <strong>Bio-Cores</strong> to score &amp; heal.<br />
+            Avoid <strong>Toxic Pools</strong> and <strong>Mutants</strong>.
+          </p>
+          <button class="btn-primary" id="startBtn">START MISSION</button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="overlay-card">
+          <div class="badge danger">CONTAMINATED</div>
+          <h2>MISSION FAILED</h2>
+          <p class="final-stats">
+            Final Score: <strong id="finalScore">0</strong><br />
+            Wave Reached: <strong id="finalWave">1</strong>
+          </p>
+          <button class="btn-primary" id="restartBtn">TRY AGAIN</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="controls-hint">
+      <span>Controls: WASD / Arrow Keys to Move</span>
+      <span>•</span>
+      <span>P to Pause</span>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
