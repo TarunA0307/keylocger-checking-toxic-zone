@@ -127,6 +127,18 @@ body {
   transition: width 0.15s ease, background 0.2s ease;
 }
 
+.filter-item {
+  flex: 1;
+  max-width: 180px;
+}
+
+.filter-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+  transition: width 0.15s ease, background 0.2s ease;
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

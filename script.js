@@ -9,6 +9,8 @@
   const waveEl = document.getElementById("waveValue");
   const highScoreEl = document.getElementById("highScoreValue");
   const healthBarEl = document.getElementById("healthBar");
+  const filterBarEl = document.getElementById("filterBar");
+  const filterValueEl = document.getElementById("filterValue");
   const mainMenuOverlay = document.getElementById("mainMenuOverlay");
   const instructionsOverlay = document.getElementById("instructionsOverlay");
   const settingsOverlay = document.getElementById("settingsOverlay");
@@ -50,6 +52,8 @@
       this.idlePhase = 0;
       this.maxHealth = 100;
       this.health = this.maxHealth;
+      this.maxFilter = 100;
+      this.filter = this.maxFilter;
       this.invulnTimer = 0;
       this.inToxicZone = false;
     }
@@ -556,7 +560,9 @@
         }
         if (dist(this.player, pool) < pool.radius + this.player.radius * 0.5) {
           isInsideAnyZone = true;
-          if (this.player.takeDamage(14)) {
+          if (this.player.filter > 0) {
+            this.player.filter = Math.max(0, this.player.filter - 18 * dt);
+          } else if (this.player.takeDamage(14)) {
             this.spawnParticles(this.player.x, this.player.y, "#39ff14", 8);
           }
         }
@@ -587,6 +593,7 @@
           this.cores.splice(i, 1);
           this.score += 10;
           this.player.heal(8);
+          this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 15);
           this.wave = 1 + Math.floor(this.score / 50);
           this.spawnParticles(core.x, core.y, "#f59e0b", 12);
         }
@@ -613,6 +620,17 @@
         healthBarEl.style.background = "#f59e0b";
       } else {
         healthBarEl.style.background = "linear-gradient(90deg, #1b6b12, #39ff14)";
+      }
+
+      const filterPct = Math.ceil((this.player.filter / this.player.maxFilter) * 100);
+      filterBarEl.style.width = `${filterPct}%`;
+      filterValueEl.textContent = `${filterPct}%`;
+      if (filterPct <= 20) {
+        filterBarEl.style.background = "#ef4444";
+      } else if (filterPct <= 50) {
+        filterBarEl.style.background = "#f59e0b";
+      } else {
+        filterBarEl.style.background = "linear-gradient(90deg, #0ea5e9, #38bdf8)";
       }
     }
 
