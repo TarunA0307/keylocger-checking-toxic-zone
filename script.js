@@ -336,6 +336,54 @@
     }
   }
 
+  class RecoveryStation {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+      this.radius = 28;
+      this.pulse = 0;
+      this.active = false;
+    }
+
+    update(dt) {
+      this.pulse += dt * (this.active ? 7 : 3);
+    }
+
+    draw(ctx) {
+      ctx.save();
+      const ringR = this.radius + Math.sin(this.pulse) * (this.active ? 4 : 2);
+
+      // Safe zone aura
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, ringR + 6, 0, Math.PI * 2);
+      ctx.fillStyle = this.active
+        ? "rgba(56, 189, 248, 0.24)"
+        : "rgba(56, 189, 248, 0.1)";
+      ctx.fill();
+
+      // Pad base
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(12, 28, 38, 0.85)";
+      ctx.fill();
+      ctx.lineWidth = this.active ? 2.5 : 1.5;
+      ctx.strokeStyle = this.active ? "#38bdf8" : "rgba(56, 189, 248, 0.55)";
+      ctx.stroke();
+
+      // Air-filter / medical cross icon
+      ctx.fillStyle = this.active ? "#e0f2fe" : "#38bdf8";
+      ctx.fillRect(this.x - 8, this.y - 2.5, 16, 5);
+      ctx.fillRect(this.x - 2.5, this.y - 8, 5, 16);
+
+      // Status label
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = this.active ? "#e0f2fe" : "rgba(56, 189, 248, 0.85)";
+      ctx.fillText(this.active ? "RESTORING" : "FILTER PAD", this.x, this.y + this.radius + 12);
+      ctx.restore();
+    }
+  }
+
   class Particle {
     constructor(x, y, color) {
       this.x = x;
@@ -417,6 +465,10 @@
       this.mutants = [];
       this.cores = [];
       this.particles = [];
+      this.stations = [
+        new RecoveryStation(95, 250),
+        new RecoveryStation(705, 250),
+      ];
       this.score = 0;
       this.wave = 1;
       this.poolTimer = 1.0;
@@ -596,6 +648,24 @@
           this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 15);
           this.wave = 1 + Math.floor(this.score / 50);
           this.spawnParticles(core.x, core.y, "#f59e0b", 12);
+        }
+      }
+
+      // Update Recovery Stations & restore filter capacity on interaction
+      for (const station of this.stations) {
+        station.active = dist(this.player, station) < station.radius + this.player.radius * 0.5;
+        station.update(dt);
+        if (station.active && this.player.filter < this.player.maxFilter) {
+          this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 35 * dt);
+          if (Math.random() < dt * 8) {
+            this.particles.push(
+              new Particle(
+                this.player.x + randRange(-10, 10),
+                this.player.y + randRange(-10, 10),
+                "#38bdf8"
+              )
+            );
+          }
         }
       }
 
@@ -789,6 +859,7 @@
       this.drawEnvironment();
       if (this.showGrid) this.drawGrid();
 
+      for (const station of this.stations) station.draw(ctx);
       for (const pool of this.pools) pool.draw(ctx);
       for (const core of this.cores) core.draw(ctx);
       for (const mutant of this.mutants) mutant.draw(ctx);
