@@ -378,14 +378,20 @@
 
     createRuins() {
       return [
-        { x: 45, y: 55, w: 90, h: 18, type: "wall" },
-        { x: 640, y: 65, w: 110, h: 16, type: "wall" },
-        { x: 70, y: 390, w: 105, h: 20, type: "wall" },
-        { x: 615, y: 405, w: 120, h: 18, type: "wall" },
-        { x: 180, y: 140, w: 46, h: 46, type: "crate" },
-        { x: 560, y: 290, w: 50, h: 50, type: "crate" },
-        { x: 350, y: 80, w: 100, h: 10, type: "pipe" },
-        { x: 330, y: 420, w: 140, h: 10, type: "pipe" },
+        // Concrete bunker walls
+        { x: 45, y: 55, w: 95, h: 20, type: "wall" },
+        { x: 650, y: 60, w: 105, h: 20, type: "wall" },
+        { x: 65, y: 405, w: 110, h: 20, type: "wall" },
+        { x: 615, y: 405, w: 120, h: 20, type: "wall" },
+        // Rusted shipping containers
+        { x: 165, y: 135, w: 68, h: 38, type: "container", color: "#2b1d17", accent: "#6e3b26" },
+        { x: 560, y: 295, w: 72, h: 40, type: "container", color: "#192622", accent: "#2d5246" },
+        // Abandoned machinery
+        { x: 185, y: 310, w: 48, h: 44, type: "machinery" },
+        { x: 565, y: 135, w: 48, h: 44, type: "machinery" },
+        // Leaking pipes
+        { x: 350, y: 78, w: 100, h: 12, type: "pipe" },
+        { x: 330, y: 418, w: 140, h: 12, type: "pipe" },
       ];
     }
 
@@ -623,7 +629,33 @@
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-      // Industrial ruins (walls, rusted crates, broken pipes)
+      // Floor decorations: faded hazard markings & warning signs (non-collidable, low contrast for readability)
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.12)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 24, LOGICAL_WIDTH - 48, LOGICAL_HEIGHT - 48);
+
+      // Center sector biohazard ring
+      ctx.beginPath();
+      ctx.arc(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2, 58, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(57, 255, 20, 0.08)";
+      ctx.stroke();
+
+      // Warning sign stencils on the floor
+      const signs = [
+        { x: 120, y: 105, label: "TOXIC" },
+        { x: 675, y: 110, label: "DANGER" },
+        { x: 400, y: 255, label: "SECTOR 04" },
+      ];
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      for (const s of signs) {
+        ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
+        ctx.fillText(`⚠ ${s.label}`, s.x, s.y);
+      }
+      ctx.restore();
+
+      // Industrial ruins (walls, containers, abandoned machinery, pipes)
       ctx.save();
       for (const r of this.ruins) {
         if (r.type === "wall") {
@@ -632,21 +664,43 @@
           ctx.strokeStyle = "#2b382f";
           ctx.lineWidth = 2;
           ctx.strokeRect(r.x, r.y, r.w, r.h);
-        } else if (r.type === "crate") {
-          ctx.fillStyle = "#1c1914";
+          // Subtle hazard end-cap
+          ctx.fillStyle = "rgba(245, 158, 11, 0.35)";
+          ctx.fillRect(r.x + 2, r.y + 2, 8, r.h - 4);
+        } else if (r.type === "container") {
+          ctx.fillStyle = r.color;
           ctx.fillRect(r.x, r.y, r.w, r.h);
-          ctx.strokeStyle = "#4d3824";
+          ctx.strokeStyle = r.accent;
           ctx.lineWidth = 2;
           ctx.strokeRect(r.x, r.y, r.w, r.h);
+          // Corrugated ribs
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.lineWidth = 1.5;
+          for (let rx = r.x + 10; rx < r.x + r.w - 6; rx += 10) {
+            ctx.beginPath();
+            ctx.moveTo(rx, r.y + 3);
+            ctx.lineTo(rx, r.y + r.h - 3);
+            ctx.stroke();
+          }
+        } else if (r.type === "machinery") {
+          ctx.fillStyle = "#18201b";
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+          ctx.strokeStyle = "#36453b";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(r.x, r.y, r.w, r.h);
+          // Vents & dim status LED
+          ctx.fillStyle = "#0b0f0c";
+          ctx.fillRect(r.x + 6, r.y + 8, r.w - 12, 10);
+          ctx.fillRect(r.x + 6, r.y + 24, r.w - 18, 10);
+          ctx.fillStyle = "rgba(239, 68, 68, 0.65)";
           ctx.beginPath();
-          ctx.moveTo(r.x, r.y);
-          ctx.lineTo(r.x + r.w, r.y + r.h);
-          ctx.stroke();
+          ctx.arc(r.x + r.w - 9, r.y + 29, 3, 0, Math.PI * 2);
+          ctx.fill();
         } else if (r.type === "pipe") {
           ctx.fillStyle = "#1b241e";
           ctx.fillRect(r.x, r.y, r.w, r.h);
-          ctx.fillStyle = "rgba(57, 255, 20, 0.14)";
-          ctx.fillRect(r.x + 8, r.y + 3, r.w - 16, 4);
+          ctx.fillStyle = "rgba(57, 255, 20, 0.16)";
+          ctx.fillRect(r.x + 8, r.y + 3, r.w - 16, 5);
         }
       }
       ctx.restore();
