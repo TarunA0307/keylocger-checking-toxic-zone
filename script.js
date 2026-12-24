@@ -51,6 +51,7 @@
       this.maxHealth = 100;
       this.health = this.maxHealth;
       this.invulnTimer = 0;
+      this.inToxicZone = false;
     }
 
     update(dt, keys, obstacles = []) {
@@ -161,10 +162,12 @@
         ctx.globalAlpha = 0.45;
       }
 
-      // Outer hazmat glow
+      // Outer hazmat glow (turns brighter green when inside a contaminated zone)
       ctx.beginPath();
-      ctx.arc(0, 0, this.radius + 5, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(57, 255, 20, 0.14)";
+      ctx.arc(0, 0, this.radius + (this.inToxicZone ? 9 : 5), 0, Math.PI * 2);
+      ctx.fillStyle = this.inToxicZone
+        ? "rgba(57, 255, 20, 0.34)"
+        : "rgba(57, 255, 20, 0.14)";
       ctx.fill();
 
       // Animated feet
@@ -250,6 +253,15 @@
       ctx.fill();
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = "rgba(57, 255, 20, 0.5)";
+      ctx.stroke();
+
+      // Animated toxic ripple ring
+      const rippleR = ((this.age * 18) % Math.max(8, this.radius));
+      const rippleAlpha = Math.max(0, 1 - rippleR / Math.max(8, this.radius)) * 0.45;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, rippleR, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(57, 255, 20, ${rippleAlpha})`;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.restore();
     }
@@ -406,6 +418,10 @@
       this.poolTimer = 1.0;
       this.mutantTimer = 2.0;
       this.coreTimer = 0.5;
+      // Seed initial contaminated zones across the arena
+      this.pools.push(new ToxicPool(260, 210, 52));
+      this.pools.push(new ToxicPool(530, 195, 48));
+      this.pools.push(new ToxicPool(400, 340, 55));
       this.updateHUD();
     }
 
@@ -525,14 +541,32 @@
         this.coreTimer = 2.2;
       }
 
-      // Update Toxic Pools & check damage
+      // Update Toxic Pools & detect player entering/leaving contaminated zones
       this.pools = this.pools.filter((pool) => pool.update(dt));
+      let isInsideAnyZone = false;
       for (const pool of this.pools) {
+        if (Math.random() < dt * 2.5 && pool.radius > 12) {
+          this.particles.push(
+            new Particle(
+              pool.x + randRange(-pool.radius * 0.5, pool.radius * 0.5),
+              pool.y + randRange(-pool.radius * 0.5, pool.radius * 0.5),
+              "#39ff14"
+            )
+          );
+        }
         if (dist(this.player, pool) < pool.radius + this.player.radius * 0.5) {
+          isInsideAnyZone = true;
           if (this.player.takeDamage(14)) {
             this.spawnParticles(this.player.x, this.player.y, "#39ff14", 8);
           }
         }
+      }
+
+      if (isInsideAnyZone && !this.player.inToxicZone) {
+        this.player.inToxicZone = true;
+        this.spawnParticles(this.player.x, this.player.y, "#39ff14", 10);
+      } else if (!isInsideAnyZone && this.player.inToxicZone) {
+        this.player.inToxicZone = false;
       }
 
       // Update Mutants & check collision
@@ -743,6 +777,15 @@
       this.player.draw(ctx);
       for (const p of this.particles) p.draw(ctx);
       this.drawAtmosphere();
+
+      if (this.state === "playing" && this.player.inToxicZone) {
+        ctx.save();
+        ctx.fillStyle = "rgba(57, 255, 20, 0.9)";
+        ctx.font = "bold 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("⚠ CONTAMINATED ZONE", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 18);
+        ctx.restore();
+      }
 
       if (this.state === "paused") {
         ctx.save();
