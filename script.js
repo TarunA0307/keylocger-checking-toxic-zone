@@ -53,7 +53,7 @@
       this.invulnTimer = 0;
     }
 
-    update(dt, keys) {
+    update(dt, keys, obstacles = []) {
       let dx = 0;
       let dy = 0;
       if (keys.has("ArrowUp") || keys.has("KeyW")) dy -= 1;
@@ -88,8 +88,41 @@
         this.vy = (this.vy / speed) * this.maxSpeed;
       }
 
-      this.x = clamp(this.x + this.vx * dt, this.radius, LOGICAL_WIDTH - this.radius);
-      this.y = clamp(this.y + this.vy * dt, this.radius, LOGICAL_HEIGHT - this.radius);
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+
+      // Resolve collisions against environmental obstacles (circle vs AABB)
+      for (const obs of obstacles) {
+        const closestX = clamp(this.x, obs.x, obs.x + obs.w);
+        const closestY = clamp(this.y, obs.y, obs.y + obs.h);
+        const dxObs = this.x - closestX;
+        const dyObs = this.y - closestY;
+        const distSq = dxObs * dxObs + dyObs * dyObs;
+
+        if (distSq < this.radius * this.radius) {
+          const d = Math.sqrt(distSq);
+          if (d > 0.0001) {
+            const overlap = this.radius - d;
+            const nx = dxObs / d;
+            const ny = dyObs / d;
+            this.x += nx * overlap;
+            this.y += ny * overlap;
+            // Slide smoothly along obstacle edges
+            const dot = this.vx * nx + this.vy * ny;
+            if (dot < 0) {
+              this.vx -= dot * nx;
+              this.vy -= dot * ny;
+            }
+          } else {
+            // Fallback if center is inside obstacle
+            this.x += this.radius;
+          }
+        }
+      }
+
+      // Prevent movement outside the playable arena
+      this.x = clamp(this.x, this.radius, LOGICAL_WIDTH - this.radius);
+      this.y = clamp(this.y, this.radius, LOGICAL_HEIGHT - this.radius);
 
       // Walk & idle animation timers
       if (speed > 15) {
@@ -461,7 +494,7 @@
 
       if (this.state !== "playing") return;
 
-      this.player.update(dt, this.keys);
+      this.player.update(dt, this.keys, this.ruins);
 
       // Spawners
       this.poolTimer -= dt;
